@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
@@ -121,6 +121,34 @@
   }
   #topRightRate.show{ opacity:1; transform:translateY(0); }
 
+  /* ===== 新增：断点续播提示条 ===== */
+  .resume-bar{
+    position:fixed;
+    top:calc(64px + env(safe-area-inset-top));
+    left:50%;
+    transform:translateX(-50%) translateY(-10px);
+    background:rgba(11,13,20,.92);
+    border:1px solid var(--line-2);
+    color:#fff;
+    font-size:13px;
+    font-weight:500;
+    padding:8px 18px;
+    border-radius:20px;
+    z-index:16;
+    white-space:nowrap;
+    box-shadow:var(--sh-2);
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .3s, transform .3s;
+    backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+  }
+  .resume-bar.show{
+    opacity:1;
+    transform:translateX(-50%) translateY(0);
+    pointer-events:auto;
+    cursor:pointer;
+  }
+
   #gestureIndicator{
     position:fixed; top:calc(22px + env(safe-area-inset-top)); left:50%;
     transform:translateX(-50%);
@@ -164,7 +192,6 @@
   .err-icon{ font-size:34px; margin-bottom:14px; }
   .err-text{ color:var(--tx-2); font-size:14px; line-height:1.8; word-break:break-all; }
 
-  /* 暂停遮挡图片 */
   #pauseOverlay{
     position:fixed; inset:0; z-index:3;
     pointer-events:none;
@@ -185,7 +212,6 @@
   }
   #pauseOverlay.on img{ filter:blur(0); transform:scale(1); }
 
-  /* 首次播放倒计时广告弹窗 */
   #adOverlay{
     position:fixed; inset:0; z-index:26;
     display:flex; align-items:center; justify-content:center;
@@ -361,32 +387,6 @@
     letter-spacing:.3px;
   }
 
-  /* 音量按钮：仅桌面端显示，位于倍速前 */
-  #volumeBtn{ padding:0 8px; }
-  #volumeBtn svg{ width:18px; height:18px; fill:currentColor; }
-  #volumeWrap{
-    position:relative;
-    display:inline-flex; align-items:center; flex:0 0 auto;
-  }
-  #volumeSlider{
-    position:absolute;
-    left:0; bottom:calc(100% + 8px);
-    width:36px; height:72px;
-    writing-mode:bt-lr;
-    -webkit-appearance:slider-vertical;
-    appearance:slider-vertical;
-    accent-color:#b34dff;
-    background:rgba(255,255,255,.14);
-    border-radius:999px;
-    outline:none;
-    opacity:0; visibility:hidden;
-    transform:translateY(4px);
-    transition:opacity .2s ease, transform .2s ease, visibility .2s;
-    z-index:22;
-  }
-  #volumeWrap:hover #volumeSlider,
-  #volumeWrap:focus-within #volumeSlider{ opacity:1; visibility:visible; transform:translateY(0); }
-
   #timeDisplay{
     color:var(--tx-1);
     font-size:13px;
@@ -410,11 +410,11 @@
     #playBtn{ min-width:34px; height:34px; }
     #playBtn svg{ width:24px; height:24px; }
     #rateBtn{ min-width:50px; }
-    #volumeBtn, #pipBtn{ display:none !important; }
     #timeDisplay{ font-size:12px; margin:0 2px; }
     #centerIndicator{ width:76px; height:76px; }
     #centerIndicator svg{ width:34px; height:34px; }
     #topRightRate{ top:calc(16px + env(safe-area-inset-top)); right:16px; padding:5px 10px; font-size:13px; }
+    .resume-bar{ top:calc(56px + env(safe-area-inset-top)); font-size:12px; padding:6px 14px; }
   }
   @media (max-width:400px){
     #timeDisplay{ font-size:11px; }
@@ -438,6 +438,9 @@
 
 <div id="topRightRate">2x</div>
 
+<!-- 新增：断点续播提示条 -->
+<div id="resumeBar" class="resume-bar"></div>
+
 <div id="gestureIndicator">
   <span id="gestureIcon">☀</span>
   <div>
@@ -453,12 +456,10 @@
   </div>
 </div>
 
-<!-- 暂停遮挡图片 -->
 <div id="pauseOverlay">
   <img alt="" id="pauseImg">
 </div>
 
-<!-- 首次播放倒计时广告弹窗 -->
 <div id="adOverlay">
   <a id="adLink" href="#" target="_blank">
     <img alt="ad" id="adImg">
@@ -496,14 +497,6 @@
     </div>
 
     <div id="spacer"></div>
-
-    <span id="volumeWrap">
-      <button id="volumeBtn" class="ctrl-btn" title="静音 / 取消静音">
-        <svg id="iconVolumeOn" viewBox="0 0 24 24"><path d="M3 10v4h4l5 5V5L7 10H3zm13.5 2a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06a9 9 0 0 0 0-17.54z"/></svg>
-        <svg id="iconVolumeOff" viewBox="0 0 24 24" style="display:none;"><path d="M3 10v4h4l5 5V5L7 10H3zm18.32 1.64L19.9 10.2 18 12.1 16.1 10.2l-1.42 1.42L16.6 13.5l-1.9 1.9 1.42 1.42L18 14.9l1.9 1.9 1.42-1.42-1.9-1.9 1.9-1.84z"/></svg>
-      </button>
-      <input id="volumeSlider" type="range" min="0" max="100" value="100" step="1" title="音量" aria-label="音量">
-    </span>
 
     <button id="rateBtn" class="ctrl-btn" title="播放速度">1.0x</button>
 
@@ -568,6 +561,9 @@ const adImg        = document.getElementById('adImg');
 const adCdNum      = document.getElementById('adCdNum');
 const adClose      = document.getElementById('adClose');
 
+/* ===== 新增：断点续播提示条元素 ===== */
+const resumeBar    = document.getElementById('resumeBar');
+
 const isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
 const RATES   = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 3.0];
 
@@ -590,20 +586,156 @@ let adTimer           = null;
 let adSeconds         = 0;
 let adShown           = false;
 
-/* ===== 新增：启动流程状态 ===== */
-let videoLoadStarted  = false; // 视频是否已经开始加载（防止重复触发）
-let adShowing         = false; // 广告弹窗是否正挂在屏幕上
-let adStartedAt       = 0;     // 本次播放启动时间戳（5 秒硬窗口起点）
-let adImgReady        = false; // 广告海报是否已成功预加载
-let adHardTimer       = null;  // 5 秒硬截止定时器
-let adTicker          = null;  // 倒计时显示定时器
+let videoLoadStarted  = false;
+let adShowing         = false;
 
-/* ===== 广告最多 5 秒、config 最多等 5 秒 =====
- * AD_TOTAL_MS 是从“首次播放启动”起算的广告总窗口，
- * 无论海报几点加载出来、倒计时配了几秒，都在这个窗口内结束。 */
 const MAX_AD_SECONDS        = 5;
 const CONFIG_TIMEOUT_MS     = 5000;
-const AD_TOTAL_MS           = 5000;
+
+/* =================================================================
+   新增：断点续播模块（按每集 URL 独立记录时间，集与集不混淆）
+   ================================================================= */
+const PROGRESS_CFG = {
+  SAVE_INTERVAL:    5000,   // 播放中每 5 秒保存一次
+  MIN_SAVE_TIME:    5,      // 播放不足 5 秒不保存
+  RESUME_THRESHOLD: 5       // 距离结尾不足 5 秒不恢复（视为已看完）
+};
+
+let saveProgressTimer = null;   // 定时保存器
+let lastSavedTime     = 0;      // 上次保存位置，避免频繁写入
+let resumeAttempted   = false;  // 本次加载是否已尝试过恢复（只尝试一次）
+let hasUserSeeked     = false;  // 用户是否手动拖过进度（拖过就不再自动恢复）
+let isPlayEndedNormally = false;// 是否正常播放到结尾（结尾清除进度、不恢复）
+let resumeBarTimer    = null;
+
+/* 每个 URL 独立生成一个 key，不同集之间互不干扰 */
+function hashUrl(u){
+  let h = 0;
+  for (let i = 0; i < u.length; i++) h = ((h << 5) - h + u.charCodeAt(i)) | 0;
+  return 'u' + Math.abs(h);
+}
+function progressKey(url){
+  return 'ql_prog_' + hashUrl(url);
+}
+
+/* 保存进度（非紧急时两次保存间隔 >= 2 秒，减少写入） */
+function saveProgress(isEmergency){
+  if (!videoSrc || isPlayEndedNormally) return;
+  const d = video.duration;
+  if (!d || !isFinite(d) || d <= 0) return;
+
+  const t = video.currentTime;
+  if (!isFinite(t) || t < PROGRESS_CFG.MIN_SAVE_TIME) return;
+  if (t >= d - 2) return;                                // 已接近结尾不保存
+  if (!isEmergency && Math.abs(t - lastSavedTime) < 2) return;
+
+  try {
+    localStorage.setItem(progressKey(videoSrc), JSON.stringify({
+      time: t,
+      duration: d,
+      timestamp: Date.now(),
+      url: videoSrc
+    }));
+    lastSavedTime = t;
+  } catch(e){}
+}
+
+/* 读取本地进度（校验 url 完全匹配，杜绝集间串号） */
+function getLocalProgress(){
+  if (!videoSrc) return null;
+  try {
+    const raw = localStorage.getItem(progressKey(videoSrc));
+    if (!raw) return null;
+    const p = JSON.parse(raw);
+    if (!p || typeof p.time !== 'number' || p.time <= 0) return null;
+
+    // 关键：URL 必须完全一致，防止旧数据/不同集串号
+    if (p.url !== videoSrc) {
+      localStorage.removeItem(progressKey(videoSrc));
+      return null;
+    }
+    return p;
+  } catch(e){ return null; }
+}
+
+/* 尝试恢复进度：只在每次加载时尝试一次，用户手动拖过就不再恢复 */
+function tryRestoreProgress(){
+  if (resumeAttempted || hasUserSeeked || isPlayEndedNormally) return;
+  if (!videoSrc) return;
+
+  const d = video.duration;
+  if (!d || !isFinite(d) || d <= 0) return;
+
+  const p = getLocalProgress();
+  if (!p) return;
+
+  const savedTime = p.time;
+  if (savedTime < PROGRESS_CFG.MIN_SAVE_TIME) return;
+  if (savedTime >= d - PROGRESS_CFG.RESUME_THRESHOLD) {
+    // 已接近结尾，视为看完，清掉记录
+    localStorage.removeItem(progressKey(videoSrc));
+    return;
+  }
+
+  resumeAttempted = true;
+  try { video.currentTime = savedTime; } catch(e){}
+  showResumeBar(savedTime);
+}
+
+/* 显示"继续上次播放"提示条，5 秒后自动消失，点击可提前关闭 */
+function showResumeBar(t){
+  resumeBar.textContent = '继续上次播放 ' + formatTime(t);
+  resumeBar.classList.add('show');
+  clearTimeout(resumeBarTimer);
+  resumeBarTimer = setTimeout(() => resumeBar.classList.remove('show'), 5000);
+}
+resumeBar.addEventListener('click', function(){
+  resumeBar.classList.remove('show');
+  clearTimeout(resumeBarTimer);
+});
+
+function startProgressSaving(){
+  stopProgressSaving();
+  saveProgressTimer = setInterval(function(){
+    if (!video.paused && !video.ended && !isPlayEndedNormally) {
+      saveProgress(false);
+    }
+  }, PROGRESS_CFG.SAVE_INTERVAL);
+}
+function stopProgressSaving(){
+  if (saveProgressTimer) {
+    clearInterval(saveProgressTimer);
+    saveProgressTimer = null;
+  }
+}
+function clearProgress(){
+  if (!videoSrc) return;
+  try { localStorage.removeItem(progressKey(videoSrc)); } catch(e){}
+  lastSavedTime = 0;
+}
+
+/* 用户主动 seek：标记后本次不再自动恢复 */
+function markUserSeeked(){
+  hasUserSeeked  = true;
+  resumeAttempted = true;
+  resumeBar.classList.remove('show');
+  clearTimeout(resumeBarTimer);
+}
+
+/* 切换/关闭页面时紧急保存 */
+document.addEventListener('visibilitychange', function(){
+  if (document.hidden && isVideoReady && !isPlayEndedNormally) {
+    saveProgress(true);
+  }
+});
+window.addEventListener('beforeunload', function(){
+  if (isVideoReady && !isPlayEndedNormally) saveProgress(true);
+});
+window.addEventListener('pagehide', function(){
+  if (isVideoReady && !isPlayEndedNormally) saveProgress(true);
+});
+
+/* ================================================================= */
 
 function formatTime(seconds){
   if (!isFinite(seconds) || isNaN(seconds) || seconds < 0) return '00:00';
@@ -634,24 +766,10 @@ function setBrightness(val){
     ? ((20 - brightnessVal) / 100 * 0.6).toFixed(2) : 0;
 }
 
-let lastVolumeVal = 100;
-
 function setVolume(val){
   volumeVal = Math.max(0, Math.min(100, Math.round(val)));
-  if (volumeVal > 0) lastVolumeVal = volumeVal;
   video.volume = volumeVal / 100;
   video.muted = (volumeVal === 0);
-  updateVolumeUI();
-}
-
-function updateVolumeUI(){
-  const v = video.muted ? 0 : Math.round(video.volume * 100);
-  iconVolumeOn.style.display  = v > 0 ? '' : 'none';
-  iconVolumeOff.style.display = v > 0 ? 'none' : '';
-  volumeBtn.classList.toggle('active', v <= 0);
-  volumeBtn.title = v > 0 ? ('静音（当前音量 ' + v + '%）') : '取消静音';
-  const sl = document.getElementById('volumeSlider');
-  if (sl && parseInt(sl.value, 10) !== v) sl.value = v;
 }
 
 function applyRate(r){
@@ -767,7 +885,12 @@ function updatePlayIcons(){
 
 function togglePlay(){
   if (video.paused || video.ended) {
-    if (video.ended) { try { video.currentTime = 0; } catch(e){} }
+    if (video.ended) {
+      try { video.currentTime = 0; } catch(e){}
+      // 重新播放：清掉结尾标记，恢复进度记录
+      isPlayEndedNormally = false;
+      clearProgress();
+    }
     video.play().catch(() => {});
   } else {
     video.pause();
@@ -783,7 +906,11 @@ playBtn.addEventListener('click', e => {
 centerIndicator.addEventListener('click', e => {
   e.stopPropagation();
   if (video.paused || video.ended) {
-    if (video.ended) { try { video.currentTime = 0; } catch(err){} }
+    if (video.ended) {
+      try { video.currentTime = 0; } catch(err){}
+      isPlayEndedNormally = false;
+      clearProgress();
+    }
     video.play().catch(() => {});
     showControls();
   }
@@ -796,18 +923,29 @@ video.addEventListener('play', () => {
   resetHideTimer();
   if (isVideoReady) showCenterIndicator('pause');
   clearPauseOverlay();
+  isPlayEndedNormally = false;
+  startProgressSaving();     /* ===== 新增：播放时启动定期保存 ===== */
 });
+
 video.addEventListener('pause', () => {
   updatePlayIcons();
   updateCenterState();
   showControls();
   showPauseOverlay();
+  /* ===== 新增：暂停时立即保存一次（非结尾才保存） ===== */
+  if (!isPlayEndedNormally) saveProgress(true);
+  stopProgressSaving();
 });
+
 video.addEventListener('ended', () => {
   updatePlayIcons();
   updateCenterState();
   showControls();
   showPauseOverlay();
+  /* ===== 新增：正常结束清掉进度，下次从 0 开始 ===== */
+  isPlayEndedNormally = true;
+  clearProgress();
+  stopProgressSaving();
 });
 
 function updateProgressUI(){
@@ -841,6 +979,11 @@ video.addEventListener('progress', updateProgressUI);
 video.addEventListener('durationchange', updateProgressUI);
 video.addEventListener('loadedmetadata', updateProgressUI);
 
+/* 新增：能拿到时长后尝试恢复进度（只尝试一次） */
+video.addEventListener('loadedmetadata', tryRestoreProgress);
+video.addEventListener('durationchange', tryRestoreProgress);
+video.addEventListener('canplay',        tryRestoreProgress);
+
 function getTimeFromClientX(clientX){
   const rect = progressWrap.getBoundingClientRect();
   const x = Math.max(0, Math.min(rect.width, clientX - rect.left));
@@ -863,6 +1006,7 @@ progressWrap.addEventListener('mouseleave', function(){
 progressWrap.addEventListener('pointerdown', function(e){
   if (!isFinite(video.duration) || video.duration <= 0) return;
   e.preventDefault();
+  markUserSeeked();          /* ===== 新增：用户手动 seek ===== */
   isSeekingByDrag = true;
   progressWrap.classList.add('dragging');
   try { progressWrap.setPointerCapture(e.pointerId); } catch(err){}
@@ -924,25 +1068,8 @@ fullscreenBtn.addEventListener('click', e => {
 document.addEventListener('fullscreenchange', updateFullscreenIcon);
 document.addEventListener('webkitfullscreenchange', updateFullscreenIcon);
 
-volumeBtn.addEventListener('click', e => {
-  e.stopPropagation();
-  if (video.muted || volumeVal === 0) {
-    setVolume(lastVolumeVal || 100);
-  } else {
-    setVolume(0);
-  }
-  resetHideTimer();
-});
-volumeSlider.addEventListener('input', () => {
-  setVolume(parseInt(volumeSlider.value, 10) || 0);
-  showControls();
-});
-volumeSlider.addEventListener('click', e => e.stopPropagation());
-video.addEventListener('volumechange', updateVolumeUI);
-updateVolumeUI();
-
 const pipSupported = ('pictureInPictureEnabled' in document) && document.pictureInPictureEnabled;
-if (!pipSupported || isTouch) {
+if (!pipSupported) {
   pipBtn.style.display = 'none';
 } else {
   pipBtn.style.display = '';
@@ -1059,6 +1186,7 @@ if (isTouch) {
       showGesture('volume', newV, `音量 ${Math.round(newV)}%`);
 
     } else if (gestureMode === 'seek' && isFinite(video.duration) && video.duration > 0) {
+      markUserSeeked();     /* ===== 新增：手势 seek 算用户手动 seek ===== */
       const seekRange = video.duration * 0.5;
       const delta = (dx / window.innerWidth) * seekRange;
       const newTime = Math.max(0, Math.min(video.duration, startTime + delta));
@@ -1121,11 +1249,13 @@ document.addEventListener('keydown', function(e){
       break;
     case 'ArrowLeft':
       e.preventDefault();
+      markUserSeeked();     /* ===== 新增：键盘 seek 算用户手动 seek ===== */
       video.currentTime = Math.max(0, video.currentTime - (e.shiftKey ? 30 : 10));
       showControls();
       break;
     case 'ArrowRight':
       e.preventDefault();
+      markUserSeeked();
       if (video.duration) {
         video.currentTime = Math.min(video.duration, video.currentTime + (e.shiftKey ? 30 : 10));
       }
@@ -1133,12 +1263,16 @@ document.addEventListener('keydown', function(e){
       break;
     case 'ArrowUp':
       e.preventDefault();
-      setVolume(volumeVal + 10);
+      video.volume = Math.min(1, video.volume + 0.1);
+      volumeVal = Math.round(video.volume * 100);
+      video.muted = false;
       showControls();
       break;
     case 'ArrowDown':
       e.preventDefault();
-      setVolume(volumeVal - 10);
+      video.volume = Math.max(0, video.volume - 0.1);
+      volumeVal = Math.round(video.volume * 100);
+      if (video.volume === 0) video.muted = true;
       showControls();
       break;
     case 'f':
@@ -1159,7 +1293,6 @@ function showLoading(v){
   loadingIndicator.classList.toggle('show', !!v);
 }
 
-/* ===== 暂停图显示 / 清除 ===== */
 function showPauseOverlay(){
   if (!hasPauseImage) return;
   pauseOverlay.classList.add('on');
@@ -1178,14 +1311,12 @@ function clearPauseOverlay(){
   pauseOverlay.classList.remove('on', 'fade-out');
 }
 
-/* ===== 加载 player-config.js：无论成功/失败/超时都 resolve ===== */
 function loadConfig(){
   return new Promise(resolve => {
     let done = false;
     function finish() {
       if (done) return;
       done = true;
-      // 暂停图配置无论 config 何时回来都能应用
       if (typeof window.PAUSE_IMAGE_URL === 'string' && window.PAUSE_IMAGE_URL) {
         pauseImg.src = window.PAUSE_IMAGE_URL;
         hasPauseImage = true;
@@ -1208,105 +1339,48 @@ function loadConfig(){
   });
 }
 
-/* ===== 统一入口：保证只执行一次 ===== */
 function startVideoLoad(){
   if (videoLoadStarted) return;
   videoLoadStarted = true;
   adShowing = false;
-  // 清掉广告相关的所有定时器，确保进入播放后不再被广告逻辑打扰
   clearInterval(adTimer);
-  clearInterval(adTicker);
-  clearTimeout(adHardTimer);
   adOverlay.classList.remove('on');
   play(videoSrc).catch(err => {
     showError('播放失败：' + (err && err.message ? err.message : '未知错误'));
   });
 }
 
-/* ===== 关闭广告并进入播放（唯一收口，避免重复触发） ===== */
-function finishAdAndPlay(){
-  if (videoLoadStarted) return;
-  clearInterval(adTimer);
-  clearInterval(adTicker);
-  clearTimeout(adHardTimer);
-  adShowing = false;
-  adOverlay.classList.remove('on');
-  startVideoLoad();
-}
-
-/* ===== 广告弹窗：从启动起算 5 秒硬窗口 =====
- * 逻辑：
- *  1) 只有海报图片成功预加载，才会把弹窗挂上屏幕；加载失败 / 超时则不显示。
- *  2) 5 秒是全局硬窗口（起点为 adStartedAt）。若等了 N 秒才加载出海报，
- *     弹窗只显示剩余 (5 - N) 秒就进入播放，最少给 0 秒（即立即播放）。
- *  3) 到硬窗口终点无论如何强制关闭并播放。 */
 function showAdOverlay(){
   if (!adConfig || adConfig.enabled !== 'yes' || adShown) return;
   adShown = true;
-
-  const imgUrl  = adConfig.imageUrl || '';
-  const linkUrl = adConfig.linkUrl || '#';
-  if (!imgUrl) { startVideoLoad(); return; }
-
-  adLink.href = linkUrl;
-  adImgReady  = false;
-
-  // 记录已消耗时间：海报可能晚到，需要扣掉等待时间
-  const elapsed = () => Date.now() - adStartedAt;
-  const remain  = () => Math.max(0, AD_TOTAL_MS - elapsed());
-
-  // 先预加载海报：成功才显示，失败/超时则不显示广告
-  const pre = new Image();
-  pre.onload = function(){
-    if (videoLoadStarted) return;          // 已超时进入播放，不再弹
-    if (remain() <= 0) { startVideoLoad(); return; } // 5 秒已过，不显示
-    adImgReady = true;
-    adImg.src  = imgUrl;
-    mountAdOverlay(remain());
-  };
-  pre.onerror = function(){
-    // 海报没加载出来 = 不显示广告，直接播放
-    if (!videoLoadStarted) startVideoLoad();
-  };
-  pre.src = imgUrl;
-
-  // 硬截止：无论海报是否已显示，到 5 秒强制关闭进入播放
-  clearTimeout(adHardTimer);
-  adHardTimer = setTimeout(function(){
-    finishAdAndPlay();
-  }, AD_TOTAL_MS);
-}
-
-/* 真正把广告挂上屏幕，并按剩余时间显示倒计时 */
-function mountAdOverlay(remainMs){
-  if (videoLoadStarted) return;
   adShowing = true;
+  adImg.src = adConfig.imageUrl || '';
+  adLink.href = adConfig.linkUrl || '#';
 
-  // 倒计时秒数 = 剩余时间向上取整（至少 1 秒展示给观众看）
-  const secs = Math.max(1, Math.ceil(remainMs / 1000));
   const cfgSec = (typeof adConfig.seconds === 'number' && adConfig.seconds > 0) ? adConfig.seconds : MAX_AD_SECONDS;
-  // 展示数字取“配置秒数”和“剩余秒数”的较小值，避免显示比实际更长
-  adSeconds = Math.min(cfgSec, secs, MAX_AD_SECONDS);
+  adSeconds = Math.min(cfgSec, MAX_AD_SECONDS);
 
-  adCdNum.textContent = String(Math.max(0, adSeconds)).padStart(2, '0');
+  adCdNum.textContent = String(adSeconds).padStart(2, '0');
   adOverlay.classList.add('on');
   if (!video.paused) video.pause();
-
-  // 仅用于每秒刷新倒计时数字；真正的关闭以硬截止定时器为准
-  clearInterval(adTicker);
-  adTicker = setInterval(function(){
-    const r = remain();
-    adSeconds = Math.max(0, Math.ceil(r / 1000));
-    adCdNum.textContent = String(adSeconds).padStart(2, '0');
-    if (r <= 0) clearInterval(adTicker);
+  clearInterval(adTimer);
+  adTimer = setInterval(function(){
+    adSeconds--;
+    adCdNum.textContent = String(Math.max(0, adSeconds)).padStart(2, '0');
+    if (adSeconds <= 0) {
+      clearInterval(adTimer);
+      adOverlay.classList.remove('on');
+      startVideoLoad();
+    }
   }, 1000);
 }
 
-/* ===== 跳过广告：统一走 finishAdAndPlay ===== */
 adClose.addEventListener('click', function(e){
   e.preventDefault();
   e.stopPropagation();
-  finishAdAndPlay();
+  clearInterval(adTimer);
+  adOverlay.classList.remove('on');
+  startVideoLoad();
 });
 
 const STALL_CHECK_INTERVAL = 5000;
@@ -1464,10 +1538,29 @@ function play(url){
   const myToken = ++playToken;
 
   return new Promise((resolve, reject) => {
+    /* ===== 新增：换源前先保存旧视频进度（如果有） ===== */
+    if (!isPlayEndedNormally) {
+      saveProgress(true);
+    }
+
+    /* ===== 新增：彻底清空旧媒体，杜绝 currentTime 残留到新视频 ===== */
+    try { video.pause(); } catch(e){}
+    try {
+      video.removeAttribute('src');
+      video.load();          // 媒体重置，currentTime 归 0
+    } catch(e){}
+
     destroyHls();
+
+    /* ===== 新增：重置断点续播状态 ===== */
     isVideoReady = false;
     hideCenterPersistent();
     showLoading(true);
+    resumeAttempted = false;
+    hasUserSeeked   = false;
+    isPlayEndedNormally = false;
+    lastSavedTime = 0;
+    stopProgressSaving();
 
     let settled = false;
     let timer = null;
@@ -1493,6 +1586,9 @@ function play(url){
       applyRate(1.0);
       updatePlayIcons();
       updateProgressUI();
+
+      /* ===== 新增：准备播放前尝试恢复进度 ===== */
+      tryRestoreProgress();
 
       const p = video.play();
       if (p && typeof p.catch === 'function') {
@@ -1586,16 +1682,11 @@ updatePlayIcons();
 showLoading(false);
 resetHideTimer();
 
-/* ===== 启动流程：5 秒内 config 未回来也直接播放；广告最多 5 秒 ===== */
 if (!videoSrc) {
   showError('缺少播放地址，请在网址后添加 ?url=视频地址');
 } else {
   errorOverlay.classList.remove('show');
 
-  // 记录广告 5 秒硬窗口起点（首次播放启动时刻）
-  adStartedAt = Date.now();
-
-  // 硬超时：5 秒后无论如何直接播放（不看广告 / 或广告窗口到期）
   const configHardTimeout = setTimeout(() => {
     if (!videoLoadStarted && !adShowing) {
       startVideoLoad();
@@ -1604,8 +1695,6 @@ if (!videoSrc) {
 
   loadConfig().then(() => {
     clearTimeout(configHardTimeout);
-
-    // 如果已开始播放，或广告正挂屏，则不重复触发
     if (videoLoadStarted) return;
     if (adShowing) return;
 
