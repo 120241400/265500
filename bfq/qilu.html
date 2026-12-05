@@ -9,7 +9,6 @@
 <script src="https://file.iqilu.com/custom/v/zhibo/js/hls.min.js"></script>
 <style>
   :root{
-    /* 主题色：紫粉渐变 */
     --c-accent-1:#b34dff;
     --c-accent-2:#f352a5;
     --grad-accent:linear-gradient(135deg,#b34dff 0%,#f352a5 100%);
@@ -23,6 +22,7 @@
     --r-full:999px;
     --sh-2:0 8px 24px rgba(0,0,0,.45);
     --sh-accent:0 4px 20px rgba(179,77,255,.28);
+    --ease:cubic-bezier(.4,0,.2,1);
   }
 
   *{ -webkit-tap-highlight-color:transparent; box-sizing:border-box; }
@@ -38,7 +38,6 @@
     overscroll-behavior:none;
   }
 
-  /* ══════════ 视频 ══════════ */
   #player{
     position:fixed; inset:0;
     width:100%; height:100%;
@@ -55,7 +54,6 @@
     transition:opacity .15s;
   }
 
-  /* ══════════ 加载 ══════════ */
   #loadingIndicator{
     position:fixed; top:50%; left:50%;
     transform:translate(-50%,-50%);
@@ -73,7 +71,6 @@
   }
   @keyframes spin{ to{ transform:rotate(360deg); } }
 
-  /* ══════════ 中央指示器 ══════════ */
   #centerIndicator{
     position:fixed; top:50%; left:50%;
     transform:translate(-50%,-50%) scale(.9);
@@ -91,8 +88,6 @@
   #centerIndicator .rate-text{
     color:#fff; font-size:16px; font-weight:800; letter-spacing:.5px;
   }
-
-  /* 常驻播放按钮：可点击 */
   #centerIndicator.clickable{
     pointer-events:auto;
     cursor:pointer;
@@ -106,7 +101,6 @@
   #centerIndicator.clickable:hover{ transform:translate(-50%,-50%) scale(1.06); }
   #centerIndicator.clickable:active{ transform:translate(-50%,-50%) scale(.98); }
 
-  /* ══════════ 右上角倍速状态 ══════════ */
   #topRightRate{
     position:fixed;
     top:calc(20px + env(safe-area-inset-top));
@@ -125,11 +119,35 @@
     opacity:0; transform:translateY(-8px); pointer-events:none;
     transition:opacity .28s ease, transform .28s cubic-bezier(.34,1.56,.64,1);
   }
-  #topRightRate.show{
-    opacity:1; transform:translateY(0);
+  #topRightRate.show{ opacity:1; transform:translateY(0); }
+
+  .resume-bar{
+    position:fixed;
+    top:calc(64px + env(safe-area-inset-top));
+    left:50%;
+    transform:translateX(-50%) translateY(-10px);
+    background:rgba(11,13,20,.92);
+    border:1px solid var(--line-2);
+    color:#fff;
+    font-size:13px;
+    font-weight:500;
+    padding:8px 18px;
+    border-radius:20px;
+    z-index:16;
+    white-space:nowrap;
+    box-shadow:var(--sh-2);
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .3s, transform .3s;
+    backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+  }
+  .resume-bar.show{
+    opacity:1;
+    transform:translateX(-50%) translateY(0);
+    pointer-events:auto;
+    cursor:pointer;
   }
 
-  /* ══════════ 手势指示器 ══════════ */
   #gestureIndicator{
     position:fixed; top:calc(22px + env(safe-area-inset-top)); left:50%;
     transform:translateX(-50%);
@@ -161,7 +179,6 @@
     box-shadow:0 0 8px rgba(179,77,255,.6);
   }
 
-  /* ══════════ 错误提示 ══════════ */
   #errorOverlay{
     position:fixed; inset:0; z-index:30;
     display:none; align-items:center; justify-content:center;
@@ -174,7 +191,64 @@
   .err-icon{ font-size:34px; margin-bottom:14px; }
   .err-text{ color:var(--tx-2); font-size:14px; line-height:1.8; word-break:break-all; }
 
-  /* ══════════ 控制栏 ══════════ */
+  #pauseOverlay{
+    position:fixed; inset:0; z-index:3;
+    pointer-events:none;
+    opacity:0;
+    transition:opacity .35s var(--ease);
+    background:transparent;
+    display:flex; align-items:center; justify-content:center;
+    overflow:hidden;
+  }
+  #pauseOverlay.on{ opacity:1; }
+  #pauseOverlay.fade-out{ opacity:0; transition:opacity .6s var(--ease); }
+  #pauseOverlay img{
+    width:100%; height:100%; object-fit:cover;
+    display:block;
+    filter:blur(2px);
+    transform:scale(1.04);
+    transition:filter .35s, transform .6s var(--ease);
+  }
+  #pauseOverlay.on img{ filter:blur(0); transform:scale(1); }
+
+  #adOverlay{
+    position:fixed; inset:0; z-index:26;
+    display:flex; align-items:center; justify-content:center;
+    background:rgba(0,0,0,.6);
+    opacity:0; pointer-events:none;
+    transition:opacity .3s var(--ease);
+  }
+  #adOverlay.on{ opacity:1; pointer-events:auto; }
+  #adLink{
+    position:relative; display:block;
+    width:100%; height:100%;
+    text-decoration:none;
+  }
+  #adLink img{ width:100%; height:100%; object-fit:cover; display:block; }
+  #adCountdown{
+    position:absolute;
+    top:calc(10px + env(safe-area-inset-top));
+    right:10px;
+    background:rgba(0,0,0,.65);
+    color:#fff; font-size:12px; font-weight:500;
+    padding:5px 10px; border-radius:20px;
+    display:flex; align-items:center; gap:6px;
+    white-space:nowrap;
+    backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+  }
+  #adCdNum{
+    font-weight:700; font-variant-numeric:tabular-nums;
+    min-width:18px; text-align:center;
+  }
+  #adClose{
+    background:rgba(255,255,255,.15); color:#fff;
+    font-size:12px; padding:2px 10px; border-radius:20px;
+    border:1px solid rgba(255,255,255,.25);
+    cursor:pointer; transition:background .15s;
+    margin-left:2px;
+  }
+  #adClose:hover{ background:rgba(255,255,255,.3); }
+
   #controls{
     position:fixed; left:0; right:0; bottom:0; width:100%;
     padding:0 14px calc(12px + env(safe-area-inset-bottom));
@@ -188,19 +262,16 @@
   }
   #controls.hidden{ opacity:0; pointer-events:none; transform:translateY(10px); }
 
-  /* ★ 底部极简细线进度条（仅控制栏隐藏时显示） */
   #miniProgressBar{
     position:fixed; left:0; right:0; bottom:0;
     height:3px;
     background:rgba(255,255,255,.12);
     z-index:19;
-    pointer-events:none; /* 不拦截点击事件，点击穿透至播放器呼出状态栏 */
+    pointer-events:none;
     opacity:1;
     transition:opacity .3s ease;
   }
-  #miniProgressBar.hidden{
-    opacity:0;
-  }
+  #miniProgressBar.hidden{ opacity:0; }
   #miniProgressBuffered{
     position:absolute; left:0; top:0; height:100%;
     background:rgba(255,255,255,.25);
@@ -214,7 +285,6 @@
     box-shadow:0 0 8px rgba(179,77,255,.5);
   }
 
-  /* ── 进度条 ── */
   #progressWrap{
     position:relative; width:100%; height:26px;
     display:flex; align-items:center;
@@ -268,7 +338,6 @@
     box-shadow:var(--sh-2);
   }
 
-  /* ── 按钮行 ── */
   #controlsRow{
     display:flex; align-items:center;
     gap:8px; height:38px; flex-wrap:nowrap;
@@ -329,7 +398,56 @@
   }
   #timeDisplay .total{ color:var(--tx-3); font-weight:500; }
 
-  /* ══════════ 响应式 ══════════ */
+  #volumeWrap{
+    display:flex;
+    align-items:center;
+    position:relative;
+    height:34px;
+    flex:0 0 auto;
+  }
+  #volumeSlider{
+    width:0;
+    overflow:hidden;
+    transition:width .22s cubic-bezier(.4,0,.2,1),
+               padding .22s cubic-bezier(.4,0,.2,1);
+    display:flex;
+    align-items:center;
+    padding:0;
+  }
+  #volumeWrap:hover #volumeSlider,
+  #volumeWrap.active #volumeSlider{
+    width:86px;
+    padding:0 8px 0 4px;
+  }
+  #volumeSliderTrack{
+    width:100%;
+    height:4px;
+    background:rgba(255,255,255,.18);
+    border-radius:2px;
+    cursor:pointer;
+    position:relative;
+    transition:height .15s cubic-bezier(.4,0,.2,1);
+    box-shadow:inset 0 1px 2px rgba(0,0,0,.4);
+  }
+  #volumeWrap:hover #volumeSliderTrack,
+  #volumeWrap.active #volumeSliderTrack{
+    height:6px;
+  }
+  #volumeSliderFill{
+    position:absolute;
+    left:0; top:0; bottom:0;
+    background:var(--grad-accent);
+    border-radius:2px;
+    box-shadow:0 0 8px rgba(179,77,255,.5);
+    pointer-events:none;
+    width:100%;
+  }
+
+  @media (pointer: coarse){
+    #volumeWrap,
+    .pip-btn{ display:none !important; }
+  }
+
   @media (max-width:640px){
     #controls{ padding:0 10px calc(10px + env(safe-area-inset-bottom)); }
     #controlsRow{ gap:6px; height:34px; }
@@ -345,6 +463,7 @@
     #centerIndicator{ width:76px; height:76px; }
     #centerIndicator svg{ width:34px; height:34px; }
     #topRightRate{ top:calc(16px + env(safe-area-inset-top)); right:16px; padding:5px 10px; font-size:13px; }
+    .resume-bar{ top:calc(56px + env(safe-area-inset-top)); font-size:12px; padding:6px 14px; }
   }
   @media (max-width:400px){
     #timeDisplay{ font-size:11px; }
@@ -368,6 +487,8 @@
 
 <div id="topRightRate">2x</div>
 
+<div id="resumeBar" class="resume-bar"></div>
+
 <div id="gestureIndicator">
   <span id="gestureIcon">☀</span>
   <div>
@@ -379,11 +500,25 @@
 <div id="errorOverlay">
   <div class="err-box">
     <div class="err-icon">⚠</div>
-    <div class="err-text" id="errText">缺少播放地址</div>
+    <div class="err-text" id="errText"></div>
   </div>
 </div>
 
-<!-- ★ 底部极简细线进度条 -->
+<div id="pauseOverlay">
+  <img alt="" id="pauseImg">
+</div>
+
+<div id="adOverlay">
+  <a id="adLink" href="#" target="_blank">
+    <img alt="ad" id="adImg">
+    <div id="adCountdown">
+      <span>倒计时</span>
+      <span id="adCdNum">5</span>
+      <button id="adClose">跳过</button>
+    </div>
+  </a>
+</div>
+
 <div id="miniProgressBar" class="hidden">
   <div id="miniProgressBuffered"></div>
   <div id="miniProgressPlayed"></div>
@@ -411,12 +546,29 @@
 
     <div id="spacer"></div>
 
+    <!-- 音量 -->
+    <div id="volumeWrap">
+      <button id="volumeBtn" class="ctrl-btn" title="静音">
+        <svg id="volumeIconHi" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0014 7.97v8.05A4.5 4.5 0 0016.5 12zM14 3.23v2.06a7.003 7.003 0 010 13.42v2.06A9.004 9.004 0 0014 3.23z"/></svg>
+        <svg id="volumeIconLo" viewBox="0 0 24 24" style="display:none;"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0014 7.97v8.05A4.5 4.5 0 0016.5 12z"/></svg>
+        <svg id="volumeIconMute" viewBox="0 0 24 24" style="display:none;"><path d="M16.5 12A4.5 4.5 0 0014 7.97v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51A8.96 8.96 0 0021 12c0-4.28-2.99-7.86-7-8.77v2.06A7.003 7.003 0 0119 12zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06a10.96 10.96 0 003.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>
+      </button>
+      <div id="volumeSlider">
+        <div id="volumeSliderTrack">
+          <div id="volumeSliderFill"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 倍速 -->
     <button id="rateBtn" class="ctrl-btn" title="播放速度">1.0x</button>
 
-    <button id="pipBtn" class="ctrl-btn" title="画中画">
+    <!-- 画中画 -->
+    <button id="pipBtn" class="ctrl-btn pip-btn" title="画中画">
       <svg viewBox="0 0 24 24"><path d="M19 11h-8v6h8v-6zm4 8V4.98C23 3.88 22.1 3 21 3H3c-1.1 0-2 .88-2 1.98V19c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2zm-2 .02H3V4.97h18v14.05z"/></svg>
     </button>
 
+    <!-- 全屏 -->
     <button id="fullscreenBtn" class="ctrl-btn" title="全屏">
       <svg id="iconEnterFs" viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
       <svg id="iconExitFs" viewBox="0 0 24 24" style="display:none;"><path d="M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z"/></svg>
@@ -428,15 +580,9 @@
 (function(){
 'use strict';
 
-/* ═══════════════════════════════════════════
-   参数：?url=视频地址（支持 m3u8 / mp4）
-   ═══════════════════════════════════════════ */
 const params   = new URLSearchParams(location.search);
 const videoSrc = (params.get('url') || params.get('src') || '').trim();
 
-/* ═══════════════════════════════════════════
-   元素
-   ═══════════════════════════════════════════ */
 const video            = document.getElementById('player');
 const controls         = document.getElementById('controls');
 const playBtn          = document.getElementById('playBtn');
@@ -459,7 +605,6 @@ const ciPause          = document.getElementById('ciPause');
 const ciRate           = document.getElementById('ciRate');
 const topRightRate     = document.getElementById('topRightRate');
 
-// ★ 底部细线进度条元素
 const miniProgressBar      = document.getElementById('miniProgressBar');
 const miniProgressPlayed   = document.getElementById('miniProgressPlayed');
 const miniProgressBuffered = document.getElementById('miniProgressBuffered');
@@ -473,27 +618,189 @@ const loadingIndicator = document.getElementById('loadingIndicator');
 const errorOverlay     = document.getElementById('errorOverlay');
 const errText          = document.getElementById('errText');
 
-/* ═══════════════════════════════════════════
-   状态
-   ═══════════════════════════════════════════ */
+const pauseOverlay = document.getElementById('pauseOverlay');
+const pauseImg     = document.getElementById('pauseImg');
+const adOverlay    = document.getElementById('adOverlay');
+const adLink       = document.getElementById('adLink');
+const adImg        = document.getElementById('adImg');
+const adCdNum      = document.getElementById('adCdNum');
+const adClose      = document.getElementById('adClose');
+
+const resumeBar    = document.getElementById('resumeBar');
+
+const volumeWrap        = document.getElementById('volumeWrap');
+const volumeBtn         = document.getElementById('volumeBtn');
+const volumeIconHi      = document.getElementById('volumeIconHi');
+const volumeIconLo      = document.getElementById('volumeIconLo');
+const volumeIconMute    = document.getElementById('volumeIconMute');
+const volumeSlider      = document.getElementById('volumeSlider');
+const volumeSliderTrack = document.getElementById('volumeSliderTrack');
+const volumeSliderFill  = document.getElementById('volumeSliderFill');
+
 const isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
 const RATES   = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 3.0];
 
 let hls             = null;
 let currentRate     = 1.0;
-let brightnessVal   = 50;
+let brightnessVal   = 100;
 let volumeVal       = 100;
+let lastNonZeroVolume = 100;
 let isVideoReady    = false;
 let playToken       = 0;
 let hideTimer       = null;
 let centerTimer     = null;
 let isSeekingByDrag = false;
-let isCenterPersistent = false;   // 中央常驻播放按钮
-let isPointerOverControls = false; // 鼠标是否停在控制栏上
+let isCenterPersistent = false;
+let isPointerOverControls = false;
 
-/* ═══════════════════════════════════════════
-   工具
-   ═══════════════════════════════════════════ */
+let pauseOverlayTimer = null;
+let hasPauseImage     = false;
+let adConfig          = null;
+let adTimer           = null;
+let adSeconds         = 0;
+let adShown           = false;
+
+let videoLoadStarted  = false;
+let adShowing         = false;
+
+const MAX_AD_SECONDS        = 5;
+const CONFIG_TIMEOUT_MS     = 5000;
+
+/* =================================================================
+   断点续播模块（按每集 URL 独立记录时间，集与集不混淆）
+   ================================================================= */
+const PROGRESS_CFG = {
+  SAVE_INTERVAL:    5000,
+  MIN_SAVE_TIME:    5,
+  RESUME_THRESHOLD: 5
+};
+
+let saveProgressTimer = null;
+let lastSavedTime     = 0;
+let resumeAttempted   = false;
+let hasUserSeeked     = false;
+let isPlayEndedNormally = false;
+let resumeBarTimer    = null;
+
+function hashUrl(u){
+  let h = 0;
+  for (let i = 0; i < u.length; i++) h = ((h << 5) - h + u.charCodeAt(i)) | 0;
+  return 'u' + Math.abs(h);
+}
+function progressKey(url){
+  return 'ql_prog_' + hashUrl(url);
+}
+
+function saveProgress(isEmergency){
+  if (!videoSrc || isPlayEndedNormally) return;
+  const d = video.duration;
+  if (!d || !isFinite(d) || d <= 0) return;
+
+  const t = video.currentTime;
+  if (!isFinite(t) || t < PROGRESS_CFG.MIN_SAVE_TIME) return;
+  if (t >= d - 2) return;
+  if (!isEmergency && Math.abs(t - lastSavedTime) < 2) return;
+
+  try {
+    localStorage.setItem(progressKey(videoSrc), JSON.stringify({
+      time: t,
+      duration: d,
+      timestamp: Date.now(),
+      url: videoSrc
+    }));
+    lastSavedTime = t;
+  } catch(e){}
+}
+
+function getLocalProgress(){
+  if (!videoSrc) return null;
+  try {
+    const raw = localStorage.getItem(progressKey(videoSrc));
+    if (!raw) return null;
+    const p = JSON.parse(raw);
+    if (!p || typeof p.time !== 'number' || p.time <= 0) return null;
+    if (p.url !== videoSrc) {
+      localStorage.removeItem(progressKey(videoSrc));
+      return null;
+    }
+    return p;
+  } catch(e){ return null; }
+}
+
+function tryRestoreProgress(){
+  if (resumeAttempted || hasUserSeeked || isPlayEndedNormally) return;
+  if (!videoSrc) return;
+
+  const d = video.duration;
+  if (!d || !isFinite(d) || d <= 0) return;
+
+  const p = getLocalProgress();
+  if (!p) return;
+
+  const savedTime = p.time;
+  if (savedTime < PROGRESS_CFG.MIN_SAVE_TIME) return;
+  if (savedTime >= d - PROGRESS_CFG.RESUME_THRESHOLD) {
+    localStorage.removeItem(progressKey(videoSrc));
+    return;
+  }
+
+  resumeAttempted = true;
+  try { video.currentTime = savedTime; } catch(e){}
+  showResumeBar(savedTime);
+}
+
+function showResumeBar(t){
+  resumeBar.textContent = '继续上次播放 ' + formatTime(t);
+  resumeBar.classList.add('show');
+  clearTimeout(resumeBarTimer);
+  resumeBarTimer = setTimeout(() => resumeBar.classList.remove('show'), 5000);
+}
+resumeBar.addEventListener('click', function(){
+  resumeBar.classList.remove('show');
+  clearTimeout(resumeBarTimer);
+});
+
+function startProgressSaving(){
+  stopProgressSaving();
+  saveProgressTimer = setInterval(function(){
+    if (!video.paused && !video.ended && !isPlayEndedNormally) {
+      saveProgress(false);
+    }
+  }, PROGRESS_CFG.SAVE_INTERVAL);
+}
+function stopProgressSaving(){
+  if (saveProgressTimer) {
+    clearInterval(saveProgressTimer);
+    saveProgressTimer = null;
+  }
+}
+function clearProgress(){
+  if (!videoSrc) return;
+  try { localStorage.removeItem(progressKey(videoSrc)); } catch(e){}
+  lastSavedTime = 0;
+}
+
+function markUserSeeked(){
+  hasUserSeeked  = true;
+  resumeAttempted = true;
+  resumeBar.classList.remove('show');
+  clearTimeout(resumeBarTimer);
+}
+
+document.addEventListener('visibilitychange', function(){
+  if (document.hidden && isVideoReady && !isPlayEndedNormally) {
+    saveProgress(true);
+  }
+});
+window.addEventListener('beforeunload', function(){
+  if (isVideoReady && !isPlayEndedNormally) saveProgress(true);
+});
+window.addEventListener('pagehide', function(){
+  if (isVideoReady && !isPlayEndedNormally) saveProgress(true);
+});
+
+/* ================================================================= */
+
 function formatTime(seconds){
   if (!isFinite(seconds) || isNaN(seconds) || seconds < 0) return '00:00';
   const h  = Math.floor(seconds / 3600);
@@ -515,22 +822,86 @@ function escapeHtml(s){
     .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
 
-/* ═══════════════════════════════════════════
-   亮度 / 音量 / 倍速
-   ═══════════════════════════════════════════ */
 function setBrightness(val){
   brightnessVal = Math.max(0, Math.min(100, val));
-  const b = 0.3 + (brightnessVal / 100) * 1.5;
+  const b = 0.3 + (brightnessVal / 100) * 0.7;
   video.style.filter = `brightness(${b.toFixed(3)})`;
   brightnessOverlay.style.opacity = brightnessVal < 20
     ? ((20 - brightnessVal) / 100 * 0.6).toFixed(2) : 0;
 }
 
-function setVolume(val){
-  volumeVal = Math.max(0, Math.min(100, Math.round(val)));
-  video.volume = volumeVal / 100;
-  video.muted = (volumeVal === 0);
+function updateVolumeIcon(){
+  const v = (video.muted || video.volume === 0) ? 0 : Math.round(video.volume * 100);
+
+  volumeSliderFill.style.width = v + '%';
+
+  const isMute = v === 0;
+  const isLo   = !isMute && v < 50;
+  const isHi   = !isMute && v >= 50;
+
+  volumeIconHi.style.display   = isHi   ? 'block' : 'none';
+  volumeIconLo.style.display   = isLo   ? 'block' : 'none';
+  volumeIconMute.style.display = isMute ? 'block' : 'none';
+
+  volumeBtn.title = isMute ? '取消静音' : '静音';
+  volumeBtn.classList.toggle('active', isMute);
 }
+
+function setVolume(val){
+  const v = Math.max(0, Math.min(100, Math.round(val)));
+  volumeVal = v;
+  video.volume = v / 100;
+  video.muted = (v === 0);
+  if (v > 0) lastNonZeroVolume = v;
+  updateVolumeIcon();
+}
+
+function toggleMute(){
+  if (video.muted || video.volume === 0) {
+    const restore = lastNonZeroVolume > 0 ? lastNonZeroVolume : 100;
+    setVolume(restore);
+  } else {
+    setVolume(0);
+  }
+}
+
+function volumeFromClientX(clientX){
+  const rect = volumeSliderTrack.getBoundingClientRect();
+  if (rect.width <= 0) return;
+  const pct = (clientX - rect.left) / rect.width * 100;
+  setVolume(pct);
+}
+
+volumeBtn.addEventListener('click', e => {
+  e.stopPropagation();
+  toggleMute();
+  showControls();
+});
+
+let dragVol = false;
+volumeSliderTrack.addEventListener('pointerdown', function(e){
+  e.preventDefault();
+  e.stopPropagation();
+  dragVol = true;
+  volumeWrap.classList.add('active');
+  try { volumeSliderTrack.setPointerCapture(e.pointerId); } catch(err){}
+  volumeFromClientX(e.clientX);
+  showControls();
+});
+volumeSliderTrack.addEventListener('pointermove', function(e){
+  if (!dragVol) return;
+  volumeFromClientX(e.clientX);
+});
+volumeSliderTrack.addEventListener('pointerup', function(e){
+  if (!dragVol) return;
+  dragVol = false;
+  volumeWrap.classList.remove('active');
+  try { volumeSliderTrack.releasePointerCapture(e.pointerId); } catch(err){}
+});
+volumeSliderTrack.addEventListener('pointercancel', function(){
+  dragVol = false;
+  volumeWrap.classList.remove('active');
+});
 
 function applyRate(r){
   currentRate = r;
@@ -539,7 +910,6 @@ function applyRate(r){
   rateBtn.classList.toggle('active', Math.abs(currentRate - 1.0) > 0.001);
   rateBtn.title = '播放速度：' + formatRate(currentRate);
 
-  // 右上角倍速状态更新
   if (Math.abs(currentRate - 1.0) < 0.001) {
     topRightRate.classList.remove('show');
   } else {
@@ -566,19 +936,16 @@ rateBtn.addEventListener('click', e => {
   cycleRate();
 });
 
-/* ═══════════════════════════════════════════
-   控制栏显示 / 隐藏
-   ═══════════════════════════════════════════ */
 function showControls(){
   controls.classList.remove('hidden');
-  miniProgressBar.classList.add('hidden'); // 控制栏出现，底部细线隐藏
+  miniProgressBar.classList.add('hidden');
   resetHideTimer();
 }
 function hideControls(){
   if (isPointerOverControls) return;
   if (!video.paused && !video.ended) {
     controls.classList.add('hidden');
-    miniProgressBar.classList.remove('hidden'); // 控制栏隐藏，底部细线显示
+    miniProgressBar.classList.remove('hidden');
     progressTip.style.display = 'none';
   }
 }
@@ -589,14 +956,13 @@ function resetHideTimer(){
   hideTimer = setTimeout(hideControls, 3000);
 }
 
-/* 桌面端：指针进入 / 离开控制栏 */
 if (!isTouch) {
   controls.addEventListener('mouseenter', function(){
     isPointerOverControls = true;
     clearTimeout(hideTimer);
     hideTimer = null;
     controls.classList.remove('hidden');
-    miniProgressBar.classList.add('hidden'); // 防止悬停时底部线露出来
+    miniProgressBar.classList.add('hidden');
   });
   controls.addEventListener('mouseleave', function(){
     isPointerOverControls = false;
@@ -604,9 +970,6 @@ if (!isTouch) {
   });
 }
 
-/* ═══════════════════════════════════════════
-   中央指示器
-   ═══════════════════════════════════════════ */
 function showCenterIndicator(type, rate){
   if (isCenterPersistent) return;
 
@@ -645,21 +1008,19 @@ function updateCenterState(){
   }
 }
 
-/* ═══════════════════════════════════════════
-   播放图标
-   ═══════════════════════════════════════════ */
 function updatePlayIcons(){
   const playing = !video.paused && !video.ended;
   btnIconPlay.style.display  = playing ? 'none' : 'block';
   btnIconPause.style.display = playing ? 'block' : 'none';
 }
 
-/* ═══════════════════════════════════════════
-   播放 / 暂停
-   ═══════════════════════════════════════════ */
 function togglePlay(){
   if (video.paused || video.ended) {
-    if (video.ended) { try { video.currentTime = 0; } catch(e){} }
+    if (video.ended) {
+      try { video.currentTime = 0; } catch(e){}
+      isPlayEndedNormally = false;
+      clearProgress();
+    }
     video.play().catch(() => {});
   } else {
     video.pause();
@@ -675,7 +1036,11 @@ playBtn.addEventListener('click', e => {
 centerIndicator.addEventListener('click', e => {
   e.stopPropagation();
   if (video.paused || video.ended) {
-    if (video.ended) { try { video.currentTime = 0; } catch(err){} }
+    if (video.ended) {
+      try { video.currentTime = 0; } catch(err){}
+      isPlayEndedNormally = false;
+      clearProgress();
+    }
     video.play().catch(() => {});
     showControls();
   }
@@ -687,21 +1052,32 @@ video.addEventListener('play', () => {
   updatePlayIcons();
   resetHideTimer();
   if (isVideoReady) showCenterIndicator('pause');
+  clearPauseOverlay();
+  isPlayEndedNormally = false;
+  startProgressSaving();
 });
+
 video.addEventListener('pause', () => {
   updatePlayIcons();
   updateCenterState();
-  showControls(); // 暂停必定显示控制栏，并隐藏底部细线
+  showControls();
+  showPauseOverlay();
+  if (!isPlayEndedNormally) saveProgress(true);
+  stopProgressSaving();
 });
+
 video.addEventListener('ended', () => {
   updatePlayIcons();
   updateCenterState();
   showControls();
+  showPauseOverlay();
+  isPlayEndedNormally = true;
+  clearProgress();
+  stopProgressSaving();
 });
 
-/* ═══════════════════════════════════════════
-   进度条更新（同步粗细两条进度线）
-   ═══════════════════════════════════════════ */
+video.addEventListener('volumechange', updateVolumeIcon);
+
 function updateProgressUI(){
   if (!isFinite(video.duration) || video.duration <= 0) {
     curTimeEl.textContent = formatTime(video.currentTime);
@@ -709,7 +1085,7 @@ function updateProgressUI(){
   }
   const playedPct = (video.currentTime / video.duration) * 100;
   progressPlayed.style.width = playedPct + '%';
-  miniProgressPlayed.style.width = playedPct + '%'; // 更新细线播放进度
+  miniProgressPlayed.style.width = playedPct + '%';
 
   let bufferEnd = video.currentTime;
   try {
@@ -722,7 +1098,7 @@ function updateProgressUI(){
   } catch(e){}
   const bufferedPct = Math.min((bufferEnd / video.duration) * 100, 100);
   progressBuffered.style.width = bufferedPct + '%';
-  miniProgressBuffered.style.width = bufferedPct + '%'; // 更新细线缓冲进度
+  miniProgressBuffered.style.width = bufferedPct + '%';
 
   curTimeEl.textContent = formatTime(video.currentTime);
   durTimeEl.textContent = formatTime(video.duration);
@@ -732,6 +1108,10 @@ video.addEventListener('timeupdate', updateProgressUI);
 video.addEventListener('progress', updateProgressUI);
 video.addEventListener('durationchange', updateProgressUI);
 video.addEventListener('loadedmetadata', updateProgressUI);
+
+video.addEventListener('loadedmetadata', tryRestoreProgress);
+video.addEventListener('durationchange', tryRestoreProgress);
+video.addEventListener('canplay',        tryRestoreProgress);
 
 function getTimeFromClientX(clientX){
   const rect = progressWrap.getBoundingClientRect();
@@ -755,6 +1135,7 @@ progressWrap.addEventListener('mouseleave', function(){
 progressWrap.addEventListener('pointerdown', function(e){
   if (!isFinite(video.duration) || video.duration <= 0) return;
   e.preventDefault();
+  markUserSeeked();
   isSeekingByDrag = true;
   progressWrap.classList.add('dragging');
   try { progressWrap.setPointerCapture(e.pointerId); } catch(err){}
@@ -789,9 +1170,6 @@ progressWrap.addEventListener('pointercancel', function(){
   progressTip.style.display = 'none';
 });
 
-/* ═══════════════════════════════════════════
-   全屏 & 画中画
-   ═══════════════════════════════════════════ */
 function isFullscreen(){
   return !!(document.fullscreenElement || document.webkitFullscreenElement);
 }
@@ -820,9 +1198,10 @@ document.addEventListener('fullscreenchange', updateFullscreenIcon);
 document.addEventListener('webkitfullscreenchange', updateFullscreenIcon);
 
 const pipSupported = ('pictureInPictureEnabled' in document) && document.pictureInPictureEnabled;
-if (!pipSupported) {
+if (!pipSupported || isTouch) {
   pipBtn.style.display = 'none';
 } else {
+  pipBtn.style.display = '';
   pipBtn.addEventListener('click', async e => {
     e.stopPropagation();
     try {
@@ -837,9 +1216,6 @@ if (!pipSupported) {
   video.addEventListener('leavepictureinpicture', () => pipBtn.classList.remove('active'));
 }
 
-/* ═══════════════════════════════════════════
-   桌面端与移动端交互
-   ═══════════════════════════════════════════ */
 if (!isTouch) {
   let clickCount = 0;
   let clickTimer = null;
@@ -865,7 +1241,7 @@ if (!isTouch) {
 
 if (isTouch) {
   let touchStartX = 0, touchStartY = 0;
-  let startBrightness = 50, startVolume = 100, startTime = 0;
+  let startBrightness = 100, startVolume = 100, startTime = 0;
   let gestureMode = null;
   let moved = false;
   let lastTapTime = 0;
@@ -939,6 +1315,7 @@ if (isTouch) {
       showGesture('volume', newV, `音量 ${Math.round(newV)}%`);
 
     } else if (gestureMode === 'seek' && isFinite(video.duration) && video.duration > 0) {
+      markUserSeeked();
       const seekRange = video.duration * 0.5;
       const delta = (dx / window.innerWidth) * seekRange;
       const newTime = Math.max(0, Math.min(video.duration, startTime + delta));
@@ -988,9 +1365,6 @@ if (isTouch) {
   }, { passive: true });
 }
 
-/* ═══════════════════════════════════════════
-   键盘控制
-   ═══════════════════════════════════════════ */
 document.addEventListener('keydown', function(e){
   const active = document.activeElement;
   if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA')) return;
@@ -1004,11 +1378,13 @@ document.addEventListener('keydown', function(e){
       break;
     case 'ArrowLeft':
       e.preventDefault();
+      markUserSeeked();
       video.currentTime = Math.max(0, video.currentTime - (e.shiftKey ? 30 : 10));
       showControls();
       break;
     case 'ArrowRight':
       e.preventDefault();
+      markUserSeeked();
       if (video.duration) {
         video.currentTime = Math.min(video.duration, video.currentTime + (e.shiftKey ? 30 : 10));
       }
@@ -1016,16 +1392,18 @@ document.addEventListener('keydown', function(e){
       break;
     case 'ArrowUp':
       e.preventDefault();
-      video.volume = Math.min(1, video.volume + 0.1);
-      volumeVal = Math.round(video.volume * 100);
-      video.muted = false;
+      setVolume(volumeVal + 10);
       showControls();
       break;
     case 'ArrowDown':
       e.preventDefault();
-      video.volume = Math.max(0, video.volume - 0.1);
-      volumeVal = Math.round(video.volume * 100);
-      if (video.volume === 0) video.muted = true;
+      setVolume(volumeVal - 10);
+      showControls();
+      break;
+    case 'm':
+    case 'M':
+      e.preventDefault();
+      toggleMute();
       showControls();
       break;
     case 'f':
@@ -1036,9 +1414,6 @@ document.addEventListener('keydown', function(e){
   }
 });
 
-/* ═══════════════════════════════════════════
-   错误提示与加载
-   ═══════════════════════════════════════════ */
 function showError(msg){
   errText.innerHTML = escapeHtml(msg || '播放失败');
   errorOverlay.classList.add('show');
@@ -1049,9 +1424,96 @@ function showLoading(v){
   loadingIndicator.classList.toggle('show', !!v);
 }
 
-/* ═══════════════════════════════════════════
-   卡顿检测与自动续播
-   ═══════════════════════════════════════════ */
+function showPauseOverlay(){
+  if (!hasPauseImage) return;
+  pauseOverlay.classList.add('on');
+  pauseOverlay.classList.remove('fade-out');
+  clearTimeout(pauseOverlayTimer);
+  const ms = (typeof window.PAUSE_OVERLAY_MS === 'number' && window.PAUSE_OVERLAY_MS >= 0)
+    ? window.PAUSE_OVERLAY_MS : 3000;
+  if (ms > 0) {
+    pauseOverlayTimer = setTimeout(() => {
+      pauseOverlay.classList.add('fade-out');
+    }, ms);
+  }
+}
+function clearPauseOverlay(){
+  clearTimeout(pauseOverlayTimer);
+  pauseOverlay.classList.remove('on', 'fade-out');
+}
+
+function loadConfig(){
+  return new Promise(resolve => {
+    let done = false;
+    function finish() {
+      if (done) return;
+      done = true;
+      if (typeof window.PAUSE_IMAGE_URL === 'string' && window.PAUSE_IMAGE_URL) {
+        pauseImg.src = window.PAUSE_IMAGE_URL;
+        hasPauseImage = true;
+      }
+      if (typeof window.PAUSE_OVERLAY_SECONDS === 'number' && window.PAUSE_OVERLAY_SECONDS >= 0) {
+        window.PAUSE_OVERLAY_MS = window.PAUSE_OVERLAY_SECONDS * 1000;
+      } else if (typeof window.PAUSE_OVERLAY_MS !== 'number') {
+        window.PAUSE_OVERLAY_MS = 3000;
+      }
+      if (typeof window.AD_CONFIG === 'object' && window.AD_CONFIG) {
+        adConfig = window.AD_CONFIG;
+      }
+      resolve();
+    }
+    const script = document.createElement('script');
+    script.src = 'https://www.265500.vip/bfq/x5player/player-config.js?t=' + Date.now();
+    script.onload = finish;
+    script.onerror = finish;
+    document.head.appendChild(script);
+  });
+}
+
+function startVideoLoad(){
+  if (videoLoadStarted) return;
+  videoLoadStarted = true;
+  adShowing = false;
+  clearInterval(adTimer);
+  adOverlay.classList.remove('on');
+  play(videoSrc).catch(err => {
+    showError('播放失败：' + (err && err.message ? err.message : '未知错误'));
+  });
+}
+
+function showAdOverlay(){
+  if (!adConfig || adConfig.enabled !== 'yes' || adShown) return;
+  adShown = true;
+  adShowing = true;
+  adImg.src = adConfig.imageUrl || '';
+  adLink.href = adConfig.linkUrl || '#';
+
+  const cfgSec = (typeof adConfig.seconds === 'number' && adConfig.seconds > 0) ? adConfig.seconds : MAX_AD_SECONDS;
+  adSeconds = Math.min(cfgSec, MAX_AD_SECONDS);
+
+  adCdNum.textContent = String(adSeconds).padStart(2, '0');
+  adOverlay.classList.add('on');
+  if (!video.paused) video.pause();
+  clearInterval(adTimer);
+  adTimer = setInterval(function(){
+    adSeconds--;
+    adCdNum.textContent = String(Math.max(0, adSeconds)).padStart(2, '0');
+    if (adSeconds <= 0) {
+      clearInterval(adTimer);
+      adOverlay.classList.remove('on');
+      startVideoLoad();
+    }
+  }, 1000);
+}
+
+adClose.addEventListener('click', function(e){
+  e.preventDefault();
+  e.stopPropagation();
+  clearInterval(adTimer);
+  adOverlay.classList.remove('on');
+  startVideoLoad();
+});
+
 const STALL_CHECK_INTERVAL = 5000;
 const MAX_STALL_RETRIES    = 3;
 
@@ -1199,9 +1661,6 @@ video.addEventListener('canplay',   onStallEnd);
 video.addEventListener('pause',     onStallEnd);
 video.addEventListener('ended',     onStallEnd);
 
-/* ═══════════════════════════════════════════
-   HLS / 原生播放初始化
-   ═══════════════════════════════════════════ */
 function destroyHls(){
   if (hls) { try { hls.destroy(); } catch(e){} hls = null; }
 }
@@ -1210,14 +1669,31 @@ function play(url){
   const myToken = ++playToken;
 
   return new Promise((resolve, reject) => {
+    if (!isPlayEndedNormally) {
+      saveProgress(true);
+    }
+
+    try { video.pause(); } catch(e){}
+    try {
+      video.removeAttribute('src');
+      video.load();
+    } catch(e){}
+
     destroyHls();
+
     isVideoReady = false;
     hideCenterPersistent();
     showLoading(true);
+    resumeAttempted = false;
+    hasUserSeeked   = false;
+    isPlayEndedNormally = false;
+    lastSavedTime = 0;
+    stopProgressSaving();
 
     let settled = false;
     let timer = null;
-    let networkRetried = false;
+    let networkRetries = 0;
+    const MAX_NETWORK_RETRIES = 2;
 
     function cleanup(){
       if (timer) { clearTimeout(timer); timer = null; }
@@ -1238,6 +1714,8 @@ function play(url){
       applyRate(1.0);
       updatePlayIcons();
       updateProgressUI();
+
+      tryRestoreProgress();
 
       const p = video.play();
       if (p && typeof p.catch === 'function') {
@@ -1290,8 +1768,8 @@ function play(url){
 
         switch (data.type) {
           case Hls.ErrorTypes.NETWORK_ERROR:
-            if (!networkRetried) {
-              networkRetried = true;
+            if (networkRetries < MAX_NETWORK_RETRIES) {
+              networkRetries++;
               try { hls.startLoad(); return; } catch(e){}
             }
             try { hls.destroy(); } catch(e){}
@@ -1321,24 +1799,42 @@ function play(url){
   });
 }
 
-/* ═══════════════════════════════════════════
-   启动流程
-   ═══════════════════════════════════════════ */
-video.addEventListener('contextmenu', e => e.preventDefault());
+/* ===== 修改：禁止整页右键菜单（原来只禁 video，现在整页都禁） ===== */
+document.addEventListener('contextmenu', function(e){
+  e.preventDefault();
+  return false;
+});
 
-setBrightness(50);
+setBrightness(100);
 setVolume(100);
 video.playbackRate = 1;
 applyRate(1.0);
 updatePlayIcons();
+updateVolumeIcon();
 showLoading(false);
 resetHideTimer();
 
 if (!videoSrc) {
   showError('缺少播放地址，请在网址后添加 ?url=视频地址');
 } else {
-  play(videoSrc).catch(err => {
-    showError('播放失败：' + (err && err.message ? err.message : '未知错误'));
+  errorOverlay.classList.remove('show');
+
+  const configHardTimeout = setTimeout(() => {
+    if (!videoLoadStarted && !adShowing) {
+      startVideoLoad();
+    }
+  }, CONFIG_TIMEOUT_MS);
+
+  loadConfig().then(() => {
+    clearTimeout(configHardTimeout);
+    if (videoLoadStarted) return;
+    if (adShowing) return;
+
+    if (adConfig && adConfig.enabled === 'yes' && !adShown) {
+      showAdOverlay();
+    } else {
+      startVideoLoad();
+    }
   });
 }
 
