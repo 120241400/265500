@@ -121,7 +121,6 @@
   }
   #topRightRate.show{ opacity:1; transform:translateY(0); }
 
-  /* ===== 新增：断点续播提示条 ===== */
   .resume-bar{
     position:fixed;
     top:calc(64px + env(safe-area-inset-top));
@@ -399,6 +398,58 @@
   }
   #timeDisplay .total{ color:var(--tx-3); font-weight:500; }
 
+  /* ===== 新增：音量控件 ===== */
+  #volumeWrap{
+    display:flex;
+    align-items:center;
+    position:relative;
+    height:34px;
+    flex:0 0 auto;
+  }
+  #volumeSlider{
+    width:0;
+    overflow:hidden;
+    transition:width .22s cubic-bezier(.4,0,.2,1),
+               padding .22s cubic-bezier(.4,0,.2,1);
+    display:flex;
+    align-items:center;
+    padding:0;
+  }
+  #volumeWrap:hover #volumeSlider,
+  #volumeWrap.active #volumeSlider{
+    width:86px;
+    padding:0 8px 0 4px;
+  }
+  #volumeSliderTrack{
+    width:100%;
+    height:4px;
+    background:rgba(255,255,255,.18);
+    border-radius:2px;
+    cursor:pointer;
+    position:relative;
+    transition:height .15s cubic-bezier(.4,0,.2,1);
+    box-shadow:inset 0 1px 2px rgba(0,0,0,.4);
+  }
+  #volumeWrap:hover #volumeSliderTrack,
+  #volumeWrap.active #volumeSliderTrack{
+    height:6px;
+  }
+  #volumeSliderFill{
+    position:absolute;
+    left:0; top:0; bottom:0;
+    background:var(--grad-accent);
+    border-radius:2px;
+    box-shadow:0 0 8px rgba(179,77,255,.5);
+    pointer-events:none;
+    width:100%;
+  }
+
+  /* 触屏设备：隐藏音量按钮与画中画按钮 */
+  @media (pointer: coarse){
+    #volumeWrap,
+    .pip-btn{ display:none !important; }
+  }
+
   @media (max-width:640px){
     #controls{ padding:0 10px calc(10px + env(safe-area-inset-bottom)); }
     #controlsRow{ gap:6px; height:34px; }
@@ -438,7 +489,6 @@
 
 <div id="topRightRate">2x</div>
 
-<!-- 新增：断点续播提示条 -->
 <div id="resumeBar" class="resume-bar"></div>
 
 <div id="gestureIndicator">
@@ -498,12 +548,29 @@
 
     <div id="spacer"></div>
 
+    <!-- 音量 -->
+    <div id="volumeWrap">
+      <button id="volumeBtn" class="ctrl-btn" title="静音">
+        <svg id="volumeIconHi" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0014 7.97v8.05A4.5 4.5 0 0016.5 12zM14 3.23v2.06a7.003 7.003 0 010 13.42v2.06A9.004 9.004 0 0014 3.23z"/></svg>
+        <svg id="volumeIconLo" viewBox="0 0 24 24" style="display:none;"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0014 7.97v8.05A4.5 4.5 0 0016.5 12z"/></svg>
+        <svg id="volumeIconMute" viewBox="0 0 24 24" style="display:none;"><path d="M16.5 12A4.5 4.5 0 0014 7.97v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51A8.96 8.96 0 0021 12c0-4.28-2.99-7.86-7-8.77v2.06A7.003 7.003 0 0119 12zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06a10.96 10.96 0 003.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>
+      </button>
+      <div id="volumeSlider">
+        <div id="volumeSliderTrack">
+          <div id="volumeSliderFill"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 倍速 -->
     <button id="rateBtn" class="ctrl-btn" title="播放速度">1.0x</button>
 
-    <button id="pipBtn" class="ctrl-btn" title="画中画">
+    <!-- 画中画 -->
+    <button id="pipBtn" class="ctrl-btn pip-btn" title="画中画">
       <svg viewBox="0 0 24 24"><path d="M19 11h-8v6h8v-6zm4 8V4.98C23 3.88 22.1 3 21 3H3c-1.1 0-2 .88-2 1.98V19c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2zm-2 .02H3V4.97h18v14.05z"/></svg>
     </button>
 
+    <!-- 全屏 -->
     <button id="fullscreenBtn" class="ctrl-btn" title="全屏">
       <svg id="iconEnterFs" viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
       <svg id="iconExitFs" viewBox="0 0 24 24" style="display:none;"><path d="M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z"/></svg>
@@ -561,8 +628,17 @@ const adImg        = document.getElementById('adImg');
 const adCdNum      = document.getElementById('adCdNum');
 const adClose      = document.getElementById('adClose');
 
-/* ===== 新增：断点续播提示条元素 ===== */
 const resumeBar    = document.getElementById('resumeBar');
+
+/* ===== 新增：音量元素 ===== */
+const volumeWrap        = document.getElementById('volumeWrap');
+const volumeBtn         = document.getElementById('volumeBtn');
+const volumeIconHi      = document.getElementById('volumeIconHi');
+const volumeIconLo      = document.getElementById('volumeIconLo');
+const volumeIconMute    = document.getElementById('volumeIconMute');
+const volumeSlider      = document.getElementById('volumeSlider');
+const volumeSliderTrack = document.getElementById('volumeSliderTrack');
+const volumeSliderFill  = document.getElementById('volumeSliderFill');
 
 const isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
 const RATES   = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 3.0];
@@ -571,6 +647,7 @@ let hls             = null;
 let currentRate     = 1.0;
 let brightnessVal   = 100;
 let volumeVal       = 100;
+let lastNonZeroVolume = 100;
 let isVideoReady    = false;
 let playToken       = 0;
 let hideTimer       = null;
@@ -593,22 +670,21 @@ const MAX_AD_SECONDS        = 5;
 const CONFIG_TIMEOUT_MS     = 5000;
 
 /* =================================================================
-   新增：断点续播模块（按每集 URL 独立记录时间，集与集不混淆）
+   断点续播模块（按每集 URL 独立记录时间，集与集不混淆）
    ================================================================= */
 const PROGRESS_CFG = {
-  SAVE_INTERVAL:    5000,   // 播放中每 5 秒保存一次
-  MIN_SAVE_TIME:    5,      // 播放不足 5 秒不保存
-  RESUME_THRESHOLD: 5       // 距离结尾不足 5 秒不恢复（视为已看完）
+  SAVE_INTERVAL:    5000,
+  MIN_SAVE_TIME:    5,
+  RESUME_THRESHOLD: 5
 };
 
-let saveProgressTimer = null;   // 定时保存器
-let lastSavedTime     = 0;      // 上次保存位置，避免频繁写入
-let resumeAttempted   = false;  // 本次加载是否已尝试过恢复（只尝试一次）
-let hasUserSeeked     = false;  // 用户是否手动拖过进度（拖过就不再自动恢复）
-let isPlayEndedNormally = false;// 是否正常播放到结尾（结尾清除进度、不恢复）
+let saveProgressTimer = null;
+let lastSavedTime     = 0;
+let resumeAttempted   = false;
+let hasUserSeeked     = false;
+let isPlayEndedNormally = false;
 let resumeBarTimer    = null;
 
-/* 每个 URL 独立生成一个 key，不同集之间互不干扰 */
 function hashUrl(u){
   let h = 0;
   for (let i = 0; i < u.length; i++) h = ((h << 5) - h + u.charCodeAt(i)) | 0;
@@ -618,7 +694,6 @@ function progressKey(url){
   return 'ql_prog_' + hashUrl(url);
 }
 
-/* 保存进度（非紧急时两次保存间隔 >= 2 秒，减少写入） */
 function saveProgress(isEmergency){
   if (!videoSrc || isPlayEndedNormally) return;
   const d = video.duration;
@@ -626,7 +701,7 @@ function saveProgress(isEmergency){
 
   const t = video.currentTime;
   if (!isFinite(t) || t < PROGRESS_CFG.MIN_SAVE_TIME) return;
-  if (t >= d - 2) return;                                // 已接近结尾不保存
+  if (t >= d - 2) return;
   if (!isEmergency && Math.abs(t - lastSavedTime) < 2) return;
 
   try {
@@ -640,7 +715,6 @@ function saveProgress(isEmergency){
   } catch(e){}
 }
 
-/* 读取本地进度（校验 url 完全匹配，杜绝集间串号） */
 function getLocalProgress(){
   if (!videoSrc) return null;
   try {
@@ -648,8 +722,6 @@ function getLocalProgress(){
     if (!raw) return null;
     const p = JSON.parse(raw);
     if (!p || typeof p.time !== 'number' || p.time <= 0) return null;
-
-    // 关键：URL 必须完全一致，防止旧数据/不同集串号
     if (p.url !== videoSrc) {
       localStorage.removeItem(progressKey(videoSrc));
       return null;
@@ -658,7 +730,6 @@ function getLocalProgress(){
   } catch(e){ return null; }
 }
 
-/* 尝试恢复进度：只在每次加载时尝试一次，用户手动拖过就不再恢复 */
 function tryRestoreProgress(){
   if (resumeAttempted || hasUserSeeked || isPlayEndedNormally) return;
   if (!videoSrc) return;
@@ -672,7 +743,6 @@ function tryRestoreProgress(){
   const savedTime = p.time;
   if (savedTime < PROGRESS_CFG.MIN_SAVE_TIME) return;
   if (savedTime >= d - PROGRESS_CFG.RESUME_THRESHOLD) {
-    // 已接近结尾，视为看完，清掉记录
     localStorage.removeItem(progressKey(videoSrc));
     return;
   }
@@ -682,7 +752,6 @@ function tryRestoreProgress(){
   showResumeBar(savedTime);
 }
 
-/* 显示"继续上次播放"提示条，5 秒后自动消失，点击可提前关闭 */
 function showResumeBar(t){
   resumeBar.textContent = '继续上次播放 ' + formatTime(t);
   resumeBar.classList.add('show');
@@ -714,7 +783,6 @@ function clearProgress(){
   lastSavedTime = 0;
 }
 
-/* 用户主动 seek：标记后本次不再自动恢复 */
 function markUserSeeked(){
   hasUserSeeked  = true;
   resumeAttempted = true;
@@ -722,7 +790,6 @@ function markUserSeeked(){
   clearTimeout(resumeBarTimer);
 }
 
-/* 切换/关闭页面时紧急保存 */
 document.addEventListener('visibilitychange', function(){
   if (document.hidden && isVideoReady && !isPlayEndedNormally) {
     saveProgress(true);
@@ -766,11 +833,84 @@ function setBrightness(val){
     ? ((20 - brightnessVal) / 100 * 0.6).toFixed(2) : 0;
 }
 
-function setVolume(val){
-  volumeVal = Math.max(0, Math.min(100, Math.round(val)));
-  video.volume = volumeVal / 100;
-  video.muted = (volumeVal === 0);
+/* ===== 新增：更新音量图标和滑块 UI ===== */
+function updateVolumeIcon(){
+  const v = (video.muted || video.volume === 0) ? 0 : Math.round(video.volume * 100);
+
+  volumeSliderFill.style.width = v + '%';
+
+  const isMute = v === 0;
+  const isLo   = !isMute && v < 50;
+  const isHi   = !isMute && v >= 50;
+
+  volumeIconHi.style.display   = isHi   ? 'block' : 'none';
+  volumeIconLo.style.display   = isLo   ? 'block' : 'none';
+  volumeIconMute.style.display = isMute ? 'block' : 'none';
+
+  volumeBtn.title = isMute ? '取消静音' : '静音';
+  volumeBtn.classList.toggle('active', isMute);
 }
+
+/* ===== 新增：设置音量（会同步图标/滑块） ===== */
+function setVolume(val){
+  const v = Math.max(0, Math.min(100, Math.round(val)));
+  volumeVal = v;
+  video.volume = v / 100;
+  video.muted = (v === 0);
+  if (v > 0) lastNonZeroVolume = v;
+  updateVolumeIcon();
+}
+
+/* ===== 新增：静音切换 ===== */
+function toggleMute(){
+  if (video.muted || video.volume === 0) {
+    const restore = lastNonZeroVolume > 0 ? lastNonZeroVolume : 100;
+    setVolume(restore);
+  } else {
+    setVolume(0);
+  }
+}
+
+/* ===== 新增：从 clientX 计算音量并应用 ===== */
+function volumeFromClientX(clientX){
+  const rect = volumeSliderTrack.getBoundingClientRect();
+  if (rect.width <= 0) return;
+  const pct = (clientX - rect.left) / rect.width * 100;
+  setVolume(pct);
+}
+
+/* ===== 新增：音量按钮点击（静音切换） ===== */
+volumeBtn.addEventListener('click', e => {
+  e.stopPropagation();
+  toggleMute();
+  showControls();
+});
+
+/* ===== 新增：音量滑块拖动 ===== */
+let dragVol = false;
+volumeSliderTrack.addEventListener('pointerdown', function(e){
+  e.preventDefault();
+  e.stopPropagation();
+  dragVol = true;
+  volumeWrap.classList.add('active');
+  try { volumeSliderTrack.setPointerCapture(e.pointerId); } catch(err){}
+  volumeFromClientX(e.clientX);
+  showControls();
+});
+volumeSliderTrack.addEventListener('pointermove', function(e){
+  if (!dragVol) return;
+  volumeFromClientX(e.clientX);
+});
+volumeSliderTrack.addEventListener('pointerup', function(e){
+  if (!dragVol) return;
+  dragVol = false;
+  volumeWrap.classList.remove('active');
+  try { volumeSliderTrack.releasePointerCapture(e.pointerId); } catch(err){}
+});
+volumeSliderTrack.addEventListener('pointercancel', function(){
+  dragVol = false;
+  volumeWrap.classList.remove('active');
+});
 
 function applyRate(r){
   currentRate = r;
@@ -887,7 +1027,6 @@ function togglePlay(){
   if (video.paused || video.ended) {
     if (video.ended) {
       try { video.currentTime = 0; } catch(e){}
-      // 重新播放：清掉结尾标记，恢复进度记录
       isPlayEndedNormally = false;
       clearProgress();
     }
@@ -924,7 +1063,7 @@ video.addEventListener('play', () => {
   if (isVideoReady) showCenterIndicator('pause');
   clearPauseOverlay();
   isPlayEndedNormally = false;
-  startProgressSaving();     /* ===== 新增：播放时启动定期保存 ===== */
+  startProgressSaving();
 });
 
 video.addEventListener('pause', () => {
@@ -932,7 +1071,6 @@ video.addEventListener('pause', () => {
   updateCenterState();
   showControls();
   showPauseOverlay();
-  /* ===== 新增：暂停时立即保存一次（非结尾才保存） ===== */
   if (!isPlayEndedNormally) saveProgress(true);
   stopProgressSaving();
 });
@@ -942,11 +1080,13 @@ video.addEventListener('ended', () => {
   updateCenterState();
   showControls();
   showPauseOverlay();
-  /* ===== 新增：正常结束清掉进度，下次从 0 开始 ===== */
   isPlayEndedNormally = true;
   clearProgress();
   stopProgressSaving();
 });
+
+/* 音量变更（外部，例如系统或代码）同步 UI */
+video.addEventListener('volumechange', updateVolumeIcon);
 
 function updateProgressUI(){
   if (!isFinite(video.duration) || video.duration <= 0) {
@@ -979,7 +1119,6 @@ video.addEventListener('progress', updateProgressUI);
 video.addEventListener('durationchange', updateProgressUI);
 video.addEventListener('loadedmetadata', updateProgressUI);
 
-/* 新增：能拿到时长后尝试恢复进度（只尝试一次） */
 video.addEventListener('loadedmetadata', tryRestoreProgress);
 video.addEventListener('durationchange', tryRestoreProgress);
 video.addEventListener('canplay',        tryRestoreProgress);
@@ -1006,7 +1145,7 @@ progressWrap.addEventListener('mouseleave', function(){
 progressWrap.addEventListener('pointerdown', function(e){
   if (!isFinite(video.duration) || video.duration <= 0) return;
   e.preventDefault();
-  markUserSeeked();          /* ===== 新增：用户手动 seek ===== */
+  markUserSeeked();
   isSeekingByDrag = true;
   progressWrap.classList.add('dragging');
   try { progressWrap.setPointerCapture(e.pointerId); } catch(err){}
@@ -1069,7 +1208,7 @@ document.addEventListener('fullscreenchange', updateFullscreenIcon);
 document.addEventListener('webkitfullscreenchange', updateFullscreenIcon);
 
 const pipSupported = ('pictureInPictureEnabled' in document) && document.pictureInPictureEnabled;
-if (!pipSupported) {
+if (!pipSupported || isTouch) {
   pipBtn.style.display = 'none';
 } else {
   pipBtn.style.display = '';
@@ -1186,7 +1325,7 @@ if (isTouch) {
       showGesture('volume', newV, `音量 ${Math.round(newV)}%`);
 
     } else if (gestureMode === 'seek' && isFinite(video.duration) && video.duration > 0) {
-      markUserSeeked();     /* ===== 新增：手势 seek 算用户手动 seek ===== */
+      markUserSeeked();
       const seekRange = video.duration * 0.5;
       const delta = (dx / window.innerWidth) * seekRange;
       const newTime = Math.max(0, Math.min(video.duration, startTime + delta));
@@ -1249,7 +1388,7 @@ document.addEventListener('keydown', function(e){
       break;
     case 'ArrowLeft':
       e.preventDefault();
-      markUserSeeked();     /* ===== 新增：键盘 seek 算用户手动 seek ===== */
+      markUserSeeked();
       video.currentTime = Math.max(0, video.currentTime - (e.shiftKey ? 30 : 10));
       showControls();
       break;
@@ -1261,18 +1400,21 @@ document.addEventListener('keydown', function(e){
       }
       showControls();
       break;
+    /* ===== 修改：键盘 ↑/↓ 走 setVolume，图标同步变化 ===== */
     case 'ArrowUp':
       e.preventDefault();
-      video.volume = Math.min(1, video.volume + 0.1);
-      volumeVal = Math.round(video.volume * 100);
-      video.muted = false;
+      setVolume(volumeVal + 10);
       showControls();
       break;
     case 'ArrowDown':
       e.preventDefault();
-      video.volume = Math.max(0, video.volume - 0.1);
-      volumeVal = Math.round(video.volume * 100);
-      if (video.volume === 0) video.muted = true;
+      setVolume(volumeVal - 10);
+      showControls();
+      break;
+    case 'm':
+    case 'M':
+      e.preventDefault();
+      toggleMute();
       showControls();
       break;
     case 'f':
@@ -1538,21 +1680,18 @@ function play(url){
   const myToken = ++playToken;
 
   return new Promise((resolve, reject) => {
-    /* ===== 新增：换源前先保存旧视频进度（如果有） ===== */
     if (!isPlayEndedNormally) {
       saveProgress(true);
     }
 
-    /* ===== 新增：彻底清空旧媒体，杜绝 currentTime 残留到新视频 ===== */
     try { video.pause(); } catch(e){}
     try {
       video.removeAttribute('src');
-      video.load();          // 媒体重置，currentTime 归 0
+      video.load();
     } catch(e){}
 
     destroyHls();
 
-    /* ===== 新增：重置断点续播状态 ===== */
     isVideoReady = false;
     hideCenterPersistent();
     showLoading(true);
@@ -1587,7 +1726,6 @@ function play(url){
       updatePlayIcons();
       updateProgressUI();
 
-      /* ===== 新增：准备播放前尝试恢复进度 ===== */
       tryRestoreProgress();
 
       const p = video.play();
@@ -1679,6 +1817,7 @@ setVolume(100);
 video.playbackRate = 1;
 applyRate(1.0);
 updatePlayIcons();
+updateVolumeIcon();
 showLoading(false);
 resetHideTimer();
 
