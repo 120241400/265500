@@ -4,7 +4,7 @@
 window.PAUSE_IMAGE_URL = 'https://picsum.photos/1920/1080?https://i0.wp.com/265500.vip/bfq/x5player/touming.png';
 
 // 暂停图片停留时间（秒），设为 0 表示不自动消失
-window.PAUSE_OVERLAY_SECONDS = 2;
+window.PAUSE_OVERLAY_SECONDS = 1;
 
 
 
